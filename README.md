@@ -14,6 +14,19 @@ These are out-of-tree modules, so they're built against your kernel's headers an
 - Headers for your kernel. I'm on Kubuntu, so in my case that's `linux-headers-$(uname -r)`. On Fedora it's `kernel-devel`, on Arch `linux-headers` (or whichever matches your kernel package), on openSUSE `kernel-default-devel`. `install.sh -d` installs the right one for you.
 - Your kernel needs `CONFIG_VIDEO_TW9910` built, since the GV-USB2 has a TW9910 decoder chip. Ubuntu's kernels build it as a module. I haven't checked every distro, so the script checks your kernel config and warns if it's off.
 - sudo or doas, for the install step
+- kmod, for `depmod`, `modinfo` and `modprobe`. Every distro has it installed already, since nothing can load kernel modules without it.
+
+### openSUSE
+
+Everything you need, in one command:
+
+```
+sudo zypper in gcc make git kmod kernel-default-devel
+```
+
+`kernel-default-devel` is for the default kernel. If `uname -r` ends in something other than `-default`, install `kernel-<that ending>-devel` instead. zypper always installs the newest headers, so if it just pulled in a newer kernel too, reboot into it before building.
+
+openSUSE keeps `depmod`, `modinfo` and `modprobe` in `/usr/sbin`, which isn't on a normal user's PATH. The scripts add `/usr/sbin` and `/sbin` to the end of their own PATH, so they find them anyway. Builds before 2026-12-07 didn't, and stopped with `missing required commands: depmod modinfo modprobe` even with kmod installed. If you see that, pull the latest code.
 
 ## Install
 
@@ -139,6 +152,7 @@ Then the first one is `hw:CARD=capA`, the second `hw:CARD=capB`. `enable=1,0` wo
 
 ## Troubleshooting
 
+- `ERROR: missing required commands: depmod modinfo modprobe`: the scripts already look in `/usr/sbin` and `/sbin`, so kmod really isn't installed, or it put them somewhere else. Install `kmod`, or find them with `command -v depmod` as root and add that directory to your PATH. On a build from before 2026-12-07, pull the latest code first, see the openSUSE section above.
 - `modprobe: ERROR: could not insert 'gvusb2_core': Key was rejected by service`: the module is signed with a key that isn't enrolled. See Secure Boot above.
 - The build fails right after a kernel update: run `scripts/update.sh`. If it still fails, the kernel API moved, see `maintenance.md`.
 - Debug output is off by default. Turn it on with `echo 'module gvusb2_video +p' | sudo tee /sys/kernel/debug/dynamic_debug/control` and watch `dmesg -w`.
