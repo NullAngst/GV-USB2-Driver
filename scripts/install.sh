@@ -9,6 +9,17 @@
 set -euo pipefail
 export LC_ALL=C
 
+# depmod, modinfo and modprobe live in /usr/sbin or /sbin, and some
+# distros (openSUSE, for one) leave those off a normal user's PATH. Append
+# them, never prepend, so nothing already on your PATH gets overridden.
+for sbin_dir in /usr/sbin /sbin; do
+	case ":$PATH:" in
+	*":$sbin_dir:"*) ;;
+	*) PATH=$PATH:$sbin_dir ;;
+	esac
+done
+export PATH
+
 if [ "${BASH_VERSINFO[0]}" -lt 4 ] ||
 	{ [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -lt 4 ]; }; then
 	printf 'ERROR: this script needs bash 4.4 or newer, this is %s\n' "$BASH_VERSION" >&2
@@ -759,7 +770,7 @@ log=$(mktemp "${TMPDIR:-/tmp}/gvusb2-build.XXXXXX")
 # short install left behind.
 staging_dest=''
 # called from the trap below, which shellcheck can't see
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317,SC2329
 cleanup() {
 	local m
 

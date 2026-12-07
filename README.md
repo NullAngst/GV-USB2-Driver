@@ -26,15 +26,7 @@ sudo zypper in gcc make git kmod kernel-default-devel
 
 `kernel-default-devel` is for the default kernel. If `uname -r` ends in something other than `-default`, install `kernel-<that ending>-devel` instead. zypper always installs the newest headers, so if it just pulled in a newer kernel too, reboot into it before building.
 
-Then there's the catch. openSUSE keeps `depmod`, `modinfo` and `modprobe` in `/usr/sbin`, and `/usr/sbin` isn't on a normal user's PATH. So `install.sh` stops with `missing required commands: depmod modinfo modprobe` even though kmod is installed, and `zypper in depmod` finds nothing, since the package is called `kmod`. `-d` doesn't get around it either, because the script checks for those commands before it installs anything.
-
-Run the scripts with `/usr/sbin` added to PATH:
-
-```
-PATH="$PATH:/usr/sbin:/sbin" scripts/install.sh
-```
-
-Do the same for `scripts/update.sh` and any other option. To stop typing it, add `export PATH="$PATH:/usr/sbin:/sbin"` to your `~/.bashrc` (or whichever file your shell reads) and open a new terminal.
+openSUSE keeps `depmod`, `modinfo` and `modprobe` in `/usr/sbin`, which isn't on a normal user's PATH. The scripts add `/usr/sbin` and `/sbin` to the end of their own PATH, so they find them anyway. Builds before 2026-12-07 didn't, and stopped with `missing required commands: depmod modinfo modprobe` even with kmod installed. If you see that, pull the latest code.
 
 ## Install
 
@@ -160,7 +152,7 @@ Then the first one is `hw:CARD=capA`, the second `hw:CARD=capB`. `enable=1,0` wo
 
 ## Troubleshooting
 
-- `ERROR: missing required commands: depmod modinfo modprobe`: on openSUSE, see the openSUSE section above. Anywhere else, `ls /usr/sbin/depmod /sbin/depmod` shows whether it's installed and just off your PATH, or not installed at all (then install `kmod`).
+- `ERROR: missing required commands: depmod modinfo modprobe`: the scripts already look in `/usr/sbin` and `/sbin`, so kmod really isn't installed, or it put them somewhere else. Install `kmod`, or find them with `command -v depmod` as root and add that directory to your PATH. On a build from before 2026-12-07, pull the latest code first, see the openSUSE section above.
 - `modprobe: ERROR: could not insert 'gvusb2_core': Key was rejected by service`: the module is signed with a key that isn't enrolled. See Secure Boot above.
 - The build fails right after a kernel update: run `scripts/update.sh`. If it still fails, the kernel API moved, see `maintenance.md`.
 - Debug output is off by default. Turn it on with `echo 'module gvusb2_video +p' | sudo tee /sys/kernel/debug/dynamic_debug/control` and watch `dmesg -w`.
